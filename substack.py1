@@ -1,0 +1,89 @@
+Python 3.14.3 (v3.14.3:323c59a5e34, Feb  3 2026, 11:41:37) [Clang 16.0.0 (clang-1600.0.26.6)] on darwin
+Enter "help" below or click "Help" above for more information.
+
+============ RESTART: /Users/pinkydoppalapudi/Documents/substack.py ============
+Traceback (most recent call last):
+  File "/Users/pinkydoppalapudi/Documents/substack.py", line 1, in <module>
+    import requests
+ModuleNotFoundError: No module named 'requests'
+pip3 install requests
+SyntaxError: invalid syntax
+SyntaxError: invalid syntax
+SyntaxError: invalid syntax
+import requests
+import json
+import os
+from datetime import datetime
+
+session = requests.Session()
+
+# Replace with your Substack credentials
+EMAIL = "your_email@gmail.com"
+PASSWORD = "your_password"
+PUBLICATION = "pinkydoppalapudi"
+DATA_FILE = "subscribers.json"
+
+# Login to Substack
+print("Logging in...")
+resp = session.post("https://substack.com/api/v1/login", json={
+    "email": EMAIL,
+    "password": PASSWORD
+})
+
+if resp.status_code != 200:
+    print(f"Login failed: {resp.status_code}")
+    print("Make sure your email and password are correct.")
+    exit()
+
+print("Logged in successfully!")
+
+# Fetch subscribers
+print("Fetching subscribers...")
+url = f"https://{PUBLICATION}.substack.com/api/v1/subscribers?limit=500"
+subs = session.get(url)
+
+if subs.status_code != 200:
+    print(f"Failed to fetch subscribers: {subs.status_code}")
+    exit()
+
+current_emails = set()
+for s in subs.json():
+...     email = s.get("email")
+...     if email:
+...         current_emails.add(email)
+... 
+... print(f"Total subscribers now: {len(current_emails)}")
+... 
+... # Compare with previous data
+... previous_emails = set()
+... if os.path.exists(DATA_FILE):
+...     with open(DATA_FILE, "r") as f:
+...         data = json.load(f)
+...         previous_emails = set(data.get("emails", []))
+... 
+...     gained = current_emails - previous_emails
+...     lost = previous_emails - current_emails
+... 
+...     print(f"\n=== Changes since last run ===")
+...     print(f"New subscribers:   +{len(gained)}")
+...     for e in gained:
+...         print(f"  + {e}")
+...     print(f"Unsubscribed:      -{len(lost)}")
+...     for e in lost:
+...         print(f"  - {e}")
+...     print(f"Net change:        {len(gained) - len(lost)}")
+...     print(f"Previous count:    {len(previous_emails)}")
+...     print(f"Current count:     {len(current_emails)}")
+... else:
+...     print("First run - saving baseline data.")
+... 
+... # Save current data
+... with open(DATA_FILE, "w") as f:
+...     json.dump({
+...         "emails": list(current_emails),
+...         "last_run": datetime.now().isoformat(),
+...         "count": len(current_emails)
+...     }, f, indent=2)
+... 
+... print(f"\nData saved to {DATA_FILE}")
+... print("Run this script again later to see changes!")
